@@ -3,10 +3,12 @@ import allure
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.common.exceptions import TimeoutException
 from pages.base_page import BasePage
 from locators import MainPageLocators, OrderModalLocators
 
 LOWER = "translate(@class, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
+
 
 class MainPage(BasePage):
     @allure.step("Клик по кнопке «Войти в аккаунт»")
@@ -27,10 +29,20 @@ class MainPage(BasePage):
         self.click(MainPageLocators.FIRST_BUN)
 
     @allure.step("Перетащить первую булку в конструктор (добавляет в заказ)")
-    def drag_first_bun_to_constructor(self):
-        source = self.find_element(MainPageLocators.FIRST_BUN)
-        target = self.find_element(MainPageLocators.DROP_ZONE_TOP)
-        ActionChains(self.driver).drag_and_drop(source, target).perform()
+    def drag_first_bun_to_constructor(self, attempts=3):
+        for _ in range(attempts):
+            source = self.wait_for_visibility(MainPageLocators.FIRST_BUN)
+            target = self.wait_for_visibility(MainPageLocators.DROP_ZONE_TOP)
+            self.driver.execute_script(
+                "arguments[0].scrollIntoView({block:'center'});", source)
+            ActionChains(self.driver).drag_and_drop(source, target).perform()
+            try:
+                WebDriverWait(self.driver, 3).until(
+                    lambda d: self.get_first_bun_counter() > 0)
+                return  # булка добавилась
+            except TimeoutException:
+                continue  # не добавилась — пробуем ещё раз
+        raise AssertionError(f"Не удалось добавить булку за {attempts} попыток")
 
     @allure.step("Получить счётчик первой булки")
     def get_first_bun_counter(self):
@@ -40,7 +52,8 @@ class MainPage(BasePage):
             f"//*[contains({LOWER}, 'count')]"
         )
         try:
-            return int(self.get_text(counter_locator))
+            # короткий timeout, чтобы не висеть по 10 секунд в каждом полле
+            return int(self.find_element(counter_locator, timeout=2).text)
         except Exception:
             pass
         try:
@@ -79,10 +92,16 @@ class MainPage(BasePage):
         modal = WebDriverWait(self.driver, 15).until(
             EC.visibility_of_element_located(OrderModalLocators.ORDER_MODAL)
         )
-        match = re.search(r"(\d+)", modal.text)
-        if match:
-            return match.group(1)
-        raise AssertionError("Не найден номер заказа в модальном окне")
+
+        def _real_number(d):
+            match = re.search(r"(\d+)", modal.text)
+            number = match.group(1) if match else None
+            # 9999 — заглушка «идентификатор заказа», пока сервер не вернул номер
+            return number if (number and number != "9999") else None
+
+        return WebDriverWait(self.driver, 15).until(
+            _real_number,
+            message="Модалка не показала реальный номер заказа (осталась заглушка 9999)")
 
     @allure.step("Закрыть модальное окно с номером заказа")
     def close_order_modal(self):
@@ -97,5 +116,5 @@ class MainPage(BasePage):
             WebDriverWait(self.driver, 5).until(
                 EC.invisibility_of_element_located(OrderModalLocators.OVERLAY)
             )
-        except:
+        except Exception:
             pass
