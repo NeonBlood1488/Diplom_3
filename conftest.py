@@ -7,26 +7,33 @@ from webdriver_manager.firefox import GeckoDriverManager
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.firefox.service import Service as FirefoxService
 from pages.main_page import MainPage
-from pages.order_page import OrderFeedPage
-from pages.ingredient import IngredientPopup
+from pages.login_page import LoginPage
 from helpers.api_helpers import create_user, UI_BASE_URL
+from locators import MainPageLocators
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.by import By
 
-@pytest.fixture(params=["chrome", "firefox"])
+# Параметризация: тесты будут запускаться в Chrome и Firefox
+@pytest.fixture(params=["chrome", "firefox"], scope="function")
 def driver(request):
     browser = request.param
     if browser == "chrome":
         options = ChromeOptions()
+        # Раскомментировать для headless-режима:
+        # options.add_argument("--headless")
         service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
     elif browser == "firefox":
         options = FirefoxOptions()
-        options.binary_location = r"C:\Program Files\Mozilla Firefox\firefox.exe"  # Указать путь к firefox.exe!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        # Укажите путь к Firefox, если он не найден автоматически
+        # options.binary_location = r"C:\Program Files\Mozilla Firefox\firefox.exe"
         service = FirefoxService(GeckoDriverManager().install())
         driver = webdriver.Firefox(service=service, options=options)
     else:
         raise ValueError("Unsupported browser")
-    driver.get(UI_BASE_URL)
     driver.maximize_window()
+    driver.get(UI_BASE_URL)
     yield driver
     driver.quit()
 
@@ -35,25 +42,25 @@ def main_page(driver):
     return MainPage(driver)
 
 @pytest.fixture
-def order_feed_page(driver):
-    return OrderFeedPage(driver)
-
-@pytest.fixture
-def ingredient_popup(driver):
-    return IngredientPopup(driver)
+def login_page(driver):
+    return LoginPage(driver)
 
 @pytest.fixture
 def auth_user():
+    """Создаёт пользователя через API и возвращает его данные."""
     return create_user()
 
 @pytest.fixture
 def logged_in_driver(driver, auth_user):
-    driver.get(UI_BASE_URL)
-    token = auth_user["accessToken"]
-    driver.add_cookie({"name": "accessToken", "value": token})
-    driver.refresh()
-    from selenium.webdriver.support.ui import WebDriverWait
-    from selenium.webdriver.support import expected_conditions as EC
-    from selenium.webdriver.common.by import By
-    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, "//button[text()='Оформить заказ']")))
+    """
+    Выполняет вход через UI.
+    Возвращает драйвер с уже авторизованной сессией.
+    """
+    main_page = MainPage(driver)
+    main_page.click_login_button()
+    login_page = LoginPage(driver)
+    login_page.login(auth_user["email"], auth_user["password"])
+    # Ждём, пока произойдёт перенаправление на главную и появится кнопка "Оформить заказ"
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located(MainPageLocators.CHECKOUT_BUTTON))
     return driver
