@@ -1,11 +1,8 @@
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options as ChromeOptions
-from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.firefox import GeckoDriverManager
 from selenium.webdriver.chrome.service import Service as ChromeService
-from selenium.webdriver.firefox.service import Service as FirefoxService
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -25,9 +22,7 @@ def driver(request):
         service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
     elif browser == "firefox":
-        options = FirefoxOptions()
-        service = FirefoxService(GeckoDriverManager().install())
-        driver = webdriver.Firefox(service=service, options=options)
+        driver = webdriver.Firefox()   # geckodriver должен быть добавлен в системный PATH, webdriver-manager не используется
     else:
         raise ValueError("Unsupported browser")
     driver.maximize_window()
@@ -63,6 +58,7 @@ def auth_user():   # Создание пользователя через API и
 
 @pytest.fixture
 def logged_in_driver(driver, auth_user):
+    """Вход через UI и возврат драйвера с авторизованной сессией"""
     main_page = MainPage(driver)
     main_page.click_login_button()
     login_page = LoginPage(driver)

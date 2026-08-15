@@ -1,9 +1,10 @@
 import re
+import time
 import allure
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.action_chains import ActionChains
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, ElementClickInterceptedException
 from pages.base_page import BasePage
 from locators import MainPageLocators, OrderModalLocators
 
@@ -43,8 +44,17 @@ class MainPage(BasePage):
         self.driver.execute_script("arguments[0].click();", element)
 
     @allure.step("Клик по первой булке (открывает попап, не добавляет)")
-    def click_first_bun(self):
-        self.click(MainPageLocators.FIRST_BUN)
+    def click_first_bun(self, attempts=3):
+        self.wait_for_visibility(MainPageLocators.FIRST_BUN)
+        for _ in range(attempts):
+            try:
+                self.click(MainPageLocators.FIRST_BUN)
+                return
+            except ElementClickInterceptedException:
+                time.sleep(1)
+        self.driver.execute_script(
+            "arguments[0].click();",
+            self.find_element(MainPageLocators.FIRST_BUN))
 
     @allure.step("Перетащить первую булку в конструктор (добавляет в заказ)")
     def drag_first_bun_to_constructor(self, attempts=2):
@@ -54,11 +64,14 @@ class MainPage(BasePage):
             target = self.wait_for_visibility(MainPageLocators.DROP_ZONE_TOP)
             self.driver.execute_script(
                 "arguments[0].scrollIntoView({block:'center'});", source)
-            ActionChains(self.driver).drag_and_drop(source, target).perform()   # Попытка 1: обычный ActionChains
+            try:
+                ActionChains(self.driver).drag_and_drop(source, target).perform()    # Попытка 1: обычный ActionChains
+            except Exception:
+                pass
             if self._wait_counter_increase(initial):
                 return
             try:
-                self.driver.execute_script(DRAG_DROP_JS, source, target)        # Попытка 2: JS-эмуляция HTML5 DnD
+                self.driver.execute_script(DRAG_DROP_JS, source, target)             # Попытка 2: JS-эмуляция HTML5 DnD
             except Exception:
                 pass
             if self._wait_counter_increase(initial):
@@ -80,7 +93,7 @@ class MainPage(BasePage):
             "(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]"
             f"//*[contains({LOWER}, 'count')]")
         try:
-            return int(self.find_element(counter_locator, timeout=2).text)   # короткий таймаут, чтобы не висеть по 10 лет в каждом поле
+            return int(self.find_element(counter_locator, timeout=2).text)  # короткий таймаут, чтобы не висеть по 10 лет в каждом поле
         except Exception:
             pass
         try:
@@ -93,7 +106,9 @@ class MainPage(BasePage):
 
     @allure.step("Ждать, пока счётчик первой булки станет {expected}")
     def wait_for_first_bun_counter(self, expected, timeout=10):
-        WebDriverWait(self.driver, timeout).until(lambda d: self.get_first_bun_counter() == expected,message=f"Счётчик не стал равен {expected}")
+        WebDriverWait(self.driver, timeout).until(
+            lambda d: self.get_first_bun_counter() == expected,
+            message=f"Счётчик не стал равен {expected}")
 
     @allure.step("Ожидать, пока кнопка «Оформить заказ» станет кликабельной")
     def wait_checkout_clickable(self, timeout=10):
@@ -116,7 +131,7 @@ class MainPage(BasePage):
         def _real_number(d):
             match = re.search(r"(\d+)", modal.text)
             number = match.group(1) if match else None
-            return number if (number and number != "9999") else None   # 9999 - заглушка "id заказа", пока сервер не вернул номер
+            return number if (number and number != "9999") else None   # 9999 — заглушка "id заказа", пока сервер не вернул номер
 
         return WebDriverWait(self.driver, 15).until(
             _real_number,
