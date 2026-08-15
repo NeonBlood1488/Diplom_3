@@ -1,6 +1,5 @@
 import allure
 from selenium.webdriver.support.ui import WebDriverWait
-from selenium.common.exceptions import TimeoutException
 from pages.base_page import BasePage
 from locators import IngredientPopupLocators
 
@@ -14,14 +13,11 @@ class IngredientPopup(BasePage):
         try:
             self.click(IngredientPopupLocators.CLOSE_BUTTON)
         except Exception:
-            # Запасной вариант — клик по оверлею
             try:
                 self.click(IngredientPopupLocators.OVERLAY)
             except Exception:
-                # Крайний случай — Escape
                 from selenium.webdriver.common.keys import Keys
                 self.driver.find_element("tag name", "body").send_keys(Keys.ESCAPE)
-        # Ждём, пока попап действительно исчезнет из DOM
         WebDriverWait(self.driver, 5).until(
             lambda d: not self.is_popup_visible())
 

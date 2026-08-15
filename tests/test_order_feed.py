@@ -1,9 +1,9 @@
 import allure
 
-
 @allure.epic("UI")
 @allure.feature("Лента заказов")
 class TestOrderFeed:
+
     @allure.title("При создании заказа счётчик «Выполнено за всё время» увеличивается")
     def test_total_orders_counter_increases(self, logged_in_driver, main_page, order_feed_page):
         main_page.click_order_feed()
@@ -11,6 +11,7 @@ class TestOrderFeed:
 
         main_page.click_constructor()
         main_page.drag_first_bun_to_constructor()
+        main_page.wait_checkout_clickable()
         main_page.click_checkout()
         order_number = main_page.get_order_number_from_modal()
         main_page.close_order_modal()
@@ -27,7 +28,9 @@ class TestOrderFeed:
 
         main_page.click_constructor()
         main_page.drag_first_bun_to_constructor()
+        main_page.wait_checkout_clickable()
         main_page.click_checkout()
+        order_number = main_page.get_order_number_from_modal()
         main_page.close_order_modal()
 
         main_page.click_order_feed()
@@ -37,6 +40,7 @@ class TestOrderFeed:
     def test_order_number_appears_in_progress(self, logged_in_driver, main_page, order_feed_page):
         main_page.click_constructor()
         main_page.drag_first_bun_to_constructor()
+        main_page.wait_checkout_clickable()
         main_page.click_checkout()
         order_number = main_page.get_order_number_from_modal()
         main_page.close_order_modal()

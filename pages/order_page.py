@@ -1,6 +1,5 @@
 import allure
 from selenium.webdriver.support.ui import WebDriverWait
-
 from pages.base_page import BasePage
 from locators import OrderFeedPageLocators
 
@@ -33,19 +32,22 @@ class OrderFeedPage(BasePage):
     def wait_for_order_number_in_progress(self, expected_number, timeout=30):
         WebDriverWait(self.driver, timeout).until(
             lambda d: self.is_order_in_progress(expected_number),
-            message=f"Заказ {expected_number} не появился в «В работе»")
+            message=f"Заказ {expected_number} не появился в «В работе»"
+        )
 
     @allure.step("Ожидать роста счётчика «Выполнено за всё время»")
     def wait_for_total_orders_increase(self, initial, timeout=30):
         WebDriverWait(self.driver, timeout).until(
             lambda d: self.get_total_orders_count() > initial,
-            message="Счётчик за всё время не вырос")
+            message="Счётчик за всё время не вырос"
+        )
 
     @allure.step("Ожидать роста счётчика «Выполнено за сегодня»")
     def wait_for_today_orders_increase(self, initial, timeout=30):
         WebDriverWait(self.driver, timeout).until(
             lambda d: self.get_today_orders_count() > initial,
-            message="Счётчик за сегодня не вырос")
+            message="Счётчик за сегодня не вырос"
+        )
 
     @allure.step("Проверить, что страница ленты загружена")
     def is_feed_page_loaded(self):

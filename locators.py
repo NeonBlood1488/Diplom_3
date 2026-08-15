@@ -60,14 +60,13 @@ class OrderFeedPageLocators:
 
 class IngredientPopupLocators:
     POPUP = (By.XPATH, "//div[contains(@class, 'modal')]")
-    # Крестик: реальный класс начинается с modal_close_button, берём обобщённо
     CLOSE_BUTTON = (By.XPATH, "//div[contains(@class, 'modal')]//button[contains(@class, 'close')]")
     INGREDIENT_NAME = (By.XPATH, "//div[contains(@class, 'modal')]//h2")
-    # Оверлей — запасной способ закрыть попап кликом
-    OVERLAY = (By.XPATH, "//div[contains(@class, 'overlay') or contains(@class, 'Overlay')]")
-
+    OVERLAY = (By.XPATH, "//div[contains(@class, 'overlay')]")
+    ADD_BUTTON = (By.XPATH, "//div[contains(@class, 'modal')]//button[contains(text(), 'Добавить')]")
 
 class OrderModalLocators:
     ORDER_MODAL = (By.XPATH, "//div[contains(@class, 'modal')]")
     ORDER_NUMBER = (By.XPATH, "//div[contains(@class, 'modal')]")
     CLOSE_BUTTON = (By.XPATH, "//div[contains(@class, 'modal')]//button[contains(@class, 'close')]")
+    OVERLAY = (By.XPATH, "//div[contains(@class, 'overlay')]")
