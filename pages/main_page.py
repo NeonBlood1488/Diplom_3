@@ -9,6 +9,24 @@ from locators import MainPageLocators, OrderModalLocators
 
 LOWER = "translate(@class, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
 
+# JS-эмуляция HTML5 drag&drop — фолбэк, когда ActionChains не срабатывает (react-dnd)
+DRAG_DROP_JS = """
+const source = arguments[0], target = arguments[1];
+const dataTransfer = new DataTransfer();
+function fire(el, type) {
+    const rect = el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent(type, {
+        bubbles: true, cancelable: true, dataTransfer: dataTransfer,
+        clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2
+    }));
+}
+fire(source, 'dragstart');
+fire(target, 'dragenter');
+fire(target, 'dragover');
+fire(target, 'drop');
+fire(source, 'dragend');
+"""
+
 
 class MainPage(BasePage):
     @allure.step("Клик по кнопке «Войти в аккаунт»")
@@ -29,20 +47,33 @@ class MainPage(BasePage):
         self.click(MainPageLocators.FIRST_BUN)
 
     @allure.step("Перетащить первую булку в конструктор (добавляет в заказ)")
-    def drag_first_bun_to_constructor(self, attempts=3):
+    def drag_first_bun_to_constructor(self, attempts=2):
         for _ in range(attempts):
+            initial = self.get_first_bun_counter()
             source = self.wait_for_visibility(MainPageLocators.FIRST_BUN)
             target = self.wait_for_visibility(MainPageLocators.DROP_ZONE_TOP)
             self.driver.execute_script(
                 "arguments[0].scrollIntoView({block:'center'});", source)
+            # Попытка 1: обычный ActionChains
             ActionChains(self.driver).drag_and_drop(source, target).perform()
+            if self._wait_counter_increase(initial):
+                return
+            # Попытка 2: JS-эмуляция HTML5 DnD
             try:
-                WebDriverWait(self.driver, 3).until(
-                    lambda d: self.get_first_bun_counter() > 0)
-                return  # булка добавилась
-            except TimeoutException:
-                continue  # не добавилась — пробуем ещё раз
-        raise AssertionError(f"Не удалось добавить булку за {attempts} попыток")
+                self.driver.execute_script(DRAG_DROP_JS, source, target)
+            except Exception:
+                pass
+            if self._wait_counter_increase(initial):
+                return
+        raise AssertionError("Не удалось добавить булку в конструктор")
+
+    def _wait_counter_increase(self, initial, timeout=4):
+        try:
+            WebDriverWait(self.driver, timeout).until(
+                lambda d: self.get_first_bun_counter() > initial)
+            return True
+        except TimeoutException:
+            return False
 
     @allure.step("Получить счётчик первой булки")
     def get_first_bun_counter(self):

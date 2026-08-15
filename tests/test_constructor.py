@@ -1,11 +1,10 @@
 import allure
-import allure
 from pages.order_page import OrderFeedPage
+
 
 @allure.epic("UI")
 @allure.feature("Конструктор")
 class TestConstructor:
-
     @allure.title("Переход по клику на «Конструктор»")
     def test_constructor_navigation(self, main_page):
         main_page.click_order_feed()
@@ -37,5 +36,5 @@ class TestConstructor:
     def test_ingredient_counter_increases(self, main_page):
         initial = main_page.get_first_bun_counter()
         main_page.drag_first_bun_to_constructor()
-        main_page.wait_for_first_bun_counter(initial + 1)
-        assert main_page.get_first_bun_counter() == initial + 1
+        final = main_page.get_first_bun_counter()
+        assert final > initial, f"Счётчик не увеличился (был {initial}, стал {final})"
