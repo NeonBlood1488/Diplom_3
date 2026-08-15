@@ -22,14 +22,10 @@ def driver(request):
     browser = request.param
     if browser == "chrome":
         options = ChromeOptions()
-        # Раскомментировать для headless-режима:
-        # options.add_argument("--headless")
         service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
     elif browser == "firefox":
         options = FirefoxOptions()
-        # Если Firefox установлен не в стандартный путь — укажи реальный путь:
-        # options.binary_location = r"C:\Program Files\Mozilla Firefox\firefox.exe"
         service = FirefoxService(GeckoDriverManager().install())
         driver = webdriver.Firefox(service=service, options=options)
     else:
@@ -61,14 +57,12 @@ def order_feed_page(driver):
 
 
 @pytest.fixture
-def auth_user():
-    """Создаёт пользователя через API и возвращает его данные."""
+def auth_user():   # Создание пользователя через API и возврат его данных
     return create_user()
 
 
 @pytest.fixture
 def logged_in_driver(driver, auth_user):
-    """Выполняет вход через UI и возвращает драйвер с авторизованной сессией."""
     main_page = MainPage(driver)
     main_page.click_login_button()
     login_page = LoginPage(driver)

@@ -9,7 +9,7 @@ from locators import MainPageLocators, OrderModalLocators
 
 LOWER = "translate(@class, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
 
-# JS-эмуляция HTML5 drag&drop — фолбэк, когда ActionChains не срабатывает (react-dnd)
+# JS-эмуляция HTML5 drag&drop — фолбэк, когда ActionChains не срабатывает
 DRAG_DROP_JS = """
 const source = arguments[0], target = arguments[1];
 const dataTransfer = new DataTransfer();
@@ -54,13 +54,11 @@ class MainPage(BasePage):
             target = self.wait_for_visibility(MainPageLocators.DROP_ZONE_TOP)
             self.driver.execute_script(
                 "arguments[0].scrollIntoView({block:'center'});", source)
-            # Попытка 1: обычный ActionChains
-            ActionChains(self.driver).drag_and_drop(source, target).perform()
+            ActionChains(self.driver).drag_and_drop(source, target).perform()   # Попытка 1: обычный ActionChains
             if self._wait_counter_increase(initial):
                 return
-            # Попытка 2: JS-эмуляция HTML5 DnD
             try:
-                self.driver.execute_script(DRAG_DROP_JS, source, target)
+                self.driver.execute_script(DRAG_DROP_JS, source, target)        # Попытка 2: JS-эмуляция HTML5 DnD
             except Exception:
                 pass
             if self._wait_counter_increase(initial):
@@ -80,11 +78,9 @@ class MainPage(BasePage):
         counter_locator = (
             MainPageLocators.FIRST_BUN[0],
             "(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]"
-            f"//*[contains({LOWER}, 'count')]"
-        )
+            f"//*[contains({LOWER}, 'count')]")
         try:
-            # короткий timeout, чтобы не висеть по 10 секунд в каждом полле
-            return int(self.find_element(counter_locator, timeout=2).text)
+            return int(self.find_element(counter_locator, timeout=2).text)   # короткий таймаут, чтобы не висеть по 10 лет в каждом поле
         except Exception:
             pass
         try:
@@ -97,16 +93,11 @@ class MainPage(BasePage):
 
     @allure.step("Ждать, пока счётчик первой булки станет {expected}")
     def wait_for_first_bun_counter(self, expected, timeout=10):
-        WebDriverWait(self.driver, timeout).until(
-            lambda d: self.get_first_bun_counter() == expected,
-            message=f"Счётчик не стал равен {expected}"
-        )
+        WebDriverWait(self.driver, timeout).until(lambda d: self.get_first_bun_counter() == expected,message=f"Счётчик не стал равен {expected}")
 
     @allure.step("Ожидать, пока кнопка «Оформить заказ» станет кликабельной")
     def wait_checkout_clickable(self, timeout=10):
-        WebDriverWait(self.driver, timeout).until(
-            EC.element_to_be_clickable(MainPageLocators.CHECKOUT_BUTTON)
-        )
+        WebDriverWait(self.driver, timeout).until(EC.element_to_be_clickable(MainPageLocators.CHECKOUT_BUTTON))
 
     @allure.step("Клик по кнопке «Оформить заказ» (через JS для надёжности)")
     def click_checkout(self):
@@ -120,15 +111,12 @@ class MainPage(BasePage):
 
     @allure.step("Получить номер заказа из модального окна")
     def get_order_number_from_modal(self):
-        modal = WebDriverWait(self.driver, 15).until(
-            EC.visibility_of_element_located(OrderModalLocators.ORDER_MODAL)
-        )
+        modal = WebDriverWait(self.driver, 15).until(EC.visibility_of_element_located(OrderModalLocators.ORDER_MODAL))
 
         def _real_number(d):
             match = re.search(r"(\d+)", modal.text)
             number = match.group(1) if match else None
-            # 9999 — заглушка «идентификатор заказа», пока сервер не вернул номер
-            return number if (number and number != "9999") else None
+            return number if (number and number != "9999") else None   # 9999 - заглушка "id заказа", пока сервер не вернул номер
 
         return WebDriverWait(self.driver, 15).until(
             _real_number,
@@ -136,16 +124,10 @@ class MainPage(BasePage):
 
     @allure.step("Закрыть модальное окно с номером заказа")
     def close_order_modal(self):
-        button = WebDriverWait(self.driver, 10).until(
-            EC.element_to_be_clickable(OrderModalLocators.CLOSE_BUTTON)
-        )
+        button = WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(OrderModalLocators.CLOSE_BUTTON))
         self.driver.execute_script("arguments[0].click();", button)
-        WebDriverWait(self.driver, 5).until(
-            EC.invisibility_of_element_located(OrderModalLocators.ORDER_MODAL)
-        )
+        WebDriverWait(self.driver, 5).until(EC.invisibility_of_element_located(OrderModalLocators.ORDER_MODAL))
         try:
-            WebDriverWait(self.driver, 5).until(
-                EC.invisibility_of_element_located(OrderModalLocators.OVERLAY)
-            )
+            WebDriverWait(self.driver, 5).until(EC.invisibility_of_element_located(OrderModalLocators.OVERLAY))
         except Exception:
             pass

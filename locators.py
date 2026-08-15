@@ -11,11 +11,7 @@ class MainPageLocators:
     SAUCES_TAB = (By.XPATH, "//div[contains(@class, 'tab') and contains(., 'Соусы')]")
     FILLINGS_TAB = (By.XPATH, "//div[contains(@class, 'tab') and contains(., 'Начинки')]")
     FIRST_BUN = (By.XPATH, "(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]")
-    # Счётчик на карточке: любой тег, класс содержит counter/Counter
-    FIRST_BUN_COUNTER = (By.XPATH,
-                         "(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]"
-                         "//*[contains(@class, 'counter') or contains(@class, 'Counter')]")
-    # Зона перетаскивания булки в конструктор (верхняя)
+    FIRST_BUN_COUNTER = (By.XPATH,"(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]""//*[contains(@class, 'counter') or contains(@class, 'Counter')]")
     DROP_ZONE_TOP = (By.XPATH, "(//*[contains(text(), 'Перетяните булочку сюда')])[1]")
     CHECKOUT_BUTTON = (By.XPATH, "//button[text()='Оформить заказ']")
     CONSTRUCTOR_TAB_ACTIVE = (By.XPATH, "//a[@aria-current='page' and contains(., 'Конструктор')]")
@@ -50,8 +46,6 @@ class AccountPageLocators:
 
 
 class OrderFeedPageLocators:
-    # На сайте надписи реально: "Выполнено за все время:" и "Выполнено за сегодня:"
-    # (без «ё» и с двоеточием) — поэтому contains, а не точное совпадение
     TOTAL_ORDERS_COUNTER = (By.XPATH, "//*[contains(text(), 'Выполнено за все время')]/following-sibling::*[1]")
     TODAY_ORDERS_COUNTER = (By.XPATH, "//*[contains(text(), 'Выполнено за сегодня')]/following-sibling::*[1]")
     ORDERS_IN_PROGRESS = (By.XPATH, "//*[contains(text(), 'В работе')]/following::ul[1]//li")
