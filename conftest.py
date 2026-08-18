@@ -10,19 +10,19 @@ from pages.main_page import MainPage
 from pages.login_page import LoginPage
 from pages.ingredient import IngredientPopup
 from pages.order_page import OrderFeedPage
-from helpers.api_helpers import create_user, UI_BASE_URL
+from helpers.api_helpers import create_user, delete_user, UI_BASE_URL
 from locators import MainPageLocators
 
 
 @pytest.fixture(params=["chrome", "firefox"], scope="function")
 def driver(request):
     browser = request.param
-    if browser == "chrome":
+    if browser == "chrome":   # Chrome стартует через webdriver-manager
         options = ChromeOptions()
         service = ChromeService(ChromeDriverManager().install())
         driver = webdriver.Chrome(service=service, options=options)
-    elif browser == "firefox":
-        driver = webdriver.Firefox()   # geckodriver должен быть добавлен в системный PATH, webdriver-manager не используется
+    elif browser == "firefox":   # Firefox стартует с geckodriver
+        driver = webdriver.Firefox()
     else:
         raise ValueError("Unsupported browser")
     driver.maximize_window()
@@ -52,17 +52,17 @@ def order_feed_page(driver):
 
 
 @pytest.fixture
-def auth_user():   # Создание пользователя через API и возврат его данных
-    return create_user()
+def auth_user():
+    user = create_user()
+    yield user
+    delete_user(user["accessToken"])
 
 
 @pytest.fixture
 def logged_in_driver(driver, auth_user):
-    """Вход через UI и возврат драйвера с авторизованной сессией"""
     main_page = MainPage(driver)
     main_page.click_login_button()
     login_page = LoginPage(driver)
     login_page.login(auth_user["email"], auth_user["password"])
-    WebDriverWait(driver, 10).until(
-        EC.presence_of_element_located(MainPageLocators.CHECKOUT_BUTTON))
+    WebDriverWait(driver, 10).until(EC.presence_of_element_located(MainPageLocators.CHECKOUT_BUTTON))
     return driver
