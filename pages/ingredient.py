@@ -1,5 +1,6 @@
 import allure
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from pages.base_page import BasePage
 from locators import IngredientPopupLocators
 
@@ -16,10 +17,9 @@ class IngredientPopup(BasePage):
             try:
                 self.click(IngredientPopupLocators.OVERLAY)
             except Exception:
-                from selenium.webdriver.common.keys import Keys
-                self.driver.find_element("tag name", "body").send_keys(Keys.ESCAPE)
-        WebDriverWait(self.driver, 5).until(
-            lambda d: not self.is_popup_visible())
+                self.send_keys_to_element((By.TAG_NAME, "body"), Keys.ESCAPE)
+        
+        self.wait_for_condition(lambda d: not self.is_popup_visible())
 
     @allure.step("Получить название ингредиента в попапе")
     def get_ingredient_name(self):

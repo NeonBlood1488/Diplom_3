@@ -3,7 +3,6 @@ from selenium.webdriver.support.ui import WebDriverWait
 from pages.base_page import BasePage
 from locators import OrderFeedPageLocators
 
-
 class OrderFeedPage(BasePage):
     @staticmethod
     def _normalize_number(text):   # Отбрасывает лишнее и ведущие нули: '0395370' ---> '395370'
@@ -20,7 +19,7 @@ class OrderFeedPage(BasePage):
 
     @allure.step("Получить список номеров заказов в работе")
     def get_orders_in_progress(self):
-        elements = self.driver.find_elements(*OrderFeedPageLocators.ORDERS_IN_PROGRESS)
+        elements = self.find_elements(OrderFeedPageLocators.ORDERS_IN_PROGRESS)       # self.driver.find_elements ---> self.find_elements
         return [self._normalize_number(el.text) for el in elements]
 
     @allure.step("Проверить, что номер заказа есть в «В работе»")

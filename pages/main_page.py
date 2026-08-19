@@ -3,7 +3,6 @@ import time
 import allure
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.action_chains import ActionChains
 from selenium.common.exceptions import TimeoutException, ElementClickInterceptedException
 from pages.base_page import BasePage
 from locators import MainPageLocators, OrderModalLocators
@@ -15,11 +14,11 @@ DRAG_DROP_JS = """
 const source = arguments[0], target = arguments[1];
 const dataTransfer = new DataTransfer();
 function fire(el, type) {
-    const rect = el.getBoundingClientRect();
-    el.dispatchEvent(new DragEvent(type, {
-        bubbles: true, cancelable: true, dataTransfer: dataTransfer,
-        clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2
-    }));
+const rect = el.getBoundingClientRect();
+el.dispatchEvent(new DragEvent(type, {
+bubbles: true, cancelable: true, dataTransfer: dataTransfer,
+clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2
+}));
 }
 fire(source, 'dragstart');
 fire(target, 'dragenter');
@@ -27,7 +26,6 @@ fire(target, 'dragover');
 fire(target, 'drop');
 fire(source, 'dragend');
 """
-
 
 class MainPage(BasePage):
     @allure.step("Клик по кнопке «Войти в аккаунт»")
@@ -41,7 +39,7 @@ class MainPage(BasePage):
     @allure.step("Клик по кнопке «Лента заказов» (через JS, чтобы избежать перехвата)")
     def click_order_feed(self):
         element = self.find_element(MainPageLocators.ORDER_FEED_BUTTON)
-        self.driver.execute_script("arguments[0].click();", element)
+        self.execute_script("arguments[0].click();", element)
 
     @allure.step("Клик по первой булке (открывает попап, не добавляет)")
     def click_first_bun(self, attempts=3):
@@ -52,7 +50,7 @@ class MainPage(BasePage):
                 return
             except ElementClickInterceptedException:
                 time.sleep(1)
-        self.driver.execute_script(
+        self.execute_script(
             "arguments[0].click();",
             self.find_element(MainPageLocators.FIRST_BUN))
 
@@ -62,18 +60,21 @@ class MainPage(BasePage):
             initial = self.get_first_bun_counter()
             source = self.wait_for_visibility(MainPageLocators.FIRST_BUN)
             target = self.wait_for_visibility(MainPageLocators.DROP_ZONE_TOP)
-            self.driver.execute_script(
+            self.execute_script(
                 "arguments[0].scrollIntoView({block:'center'});", source)
             try:
-                ActionChains(self.driver).drag_and_drop(source, target).perform()    # Попытка 1: обычный ActionChains
+                self.drag_and_drop(source, target)
             except Exception:
                 pass
+            
             if self._wait_counter_increase(initial):
                 return
+            
             try:
-                self.driver.execute_script(DRAG_DROP_JS, source, target)             # Попытка 2: JS-эмуляция HTML5 DnD
+                self.execute_script(DRAG_DROP_JS, source, target)
             except Exception:
                 pass
+            
             if self._wait_counter_increase(initial):
                 return
         raise AssertionError("Не удалось добавить булку в конструктор")
@@ -93,7 +94,7 @@ class MainPage(BasePage):
             "(//a[contains(@class, 'BurgerIngredient_ingredient')])[1]"
             f"//*[contains({LOWER}, 'count')]")
         try:
-            return int(self.find_element(counter_locator, timeout=2).text)  # короткий таймаут, чтобы не висеть по 10 лет в каждом поле
+            return int(self.find_element(counter_locator, timeout=2).text)
         except Exception:
             pass
         try:
@@ -118,7 +119,7 @@ class MainPage(BasePage):
     def click_checkout(self):
         self.wait_checkout_clickable()
         element = self.find_element(MainPageLocators.CHECKOUT_BUTTON)
-        self.driver.execute_script("arguments[0].click();", element)
+        self.execute_script("arguments[0].click();", element)
 
     @allure.step("Проверить, что вкладка «Конструктор» активна")
     def is_constructor_active(self):
@@ -127,12 +128,10 @@ class MainPage(BasePage):
     @allure.step("Получить номер заказа из модального окна")
     def get_order_number_from_modal(self):
         modal = WebDriverWait(self.driver, 15).until(EC.visibility_of_element_located(OrderModalLocators.ORDER_MODAL))
-
         def _real_number(d):
             match = re.search(r"(\d+)", modal.text)
             number = match.group(1) if match else None
-            return number if (number and number != "9999") else None   # 9999 — заглушка "id заказа", пока сервер не вернул номер
-
+            return number if (number and number != "9999") else None
         return WebDriverWait(self.driver, 15).until(
             _real_number,
             message="Модалка не показала реальный номер заказа (осталась заглушка 9999)")
@@ -140,7 +139,7 @@ class MainPage(BasePage):
     @allure.step("Закрыть модальное окно с номером заказа")
     def close_order_modal(self):
         button = WebDriverWait(self.driver, 10).until(EC.element_to_be_clickable(OrderModalLocators.CLOSE_BUTTON))
-        self.driver.execute_script("arguments[0].click();", button)
+        self.execute_script("arguments[0].click();", button)
         WebDriverWait(self.driver, 5).until(EC.invisibility_of_element_located(OrderModalLocators.ORDER_MODAL))
         try:
             WebDriverWait(self.driver, 5).until(EC.invisibility_of_element_located(OrderModalLocators.OVERLAY))
