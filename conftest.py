@@ -1,0 +1,68 @@
+import pytest
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options as ChromeOptions
+from webdriver_manager.chrome import ChromeDriverManager
+from selenium.webdriver.chrome.service import Service as ChromeService
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+from pages.main_page import MainPage
+from pages.login_page import LoginPage
+from pages.ingredient import IngredientPopup
+from pages.order_page import OrderFeedPage
+from helpers.api_helpers import create_user, delete_user, UI_BASE_URL
+from locators import MainPageLocators
+
+
+@pytest.fixture(params=["chrome", "firefox"], scope="function")
+def driver(request):
+    browser = request.param
+    if browser == "chrome":   # Chrome стартует через webdriver-manager
+        options = ChromeOptions()
+        service = ChromeService(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=options)
+    elif browser == "firefox":   # Firefox стартует с geckodriver
+        driver = webdriver.Firefox()
+    else:
+        raise ValueError("Unsupported browser")
+    driver.maximize_window()
+    driver.get(UI_BASE_URL)
+    yield driver
+    driver.quit()
+
+
+@pytest.fixture
+def main_page(driver):
+    return MainPage(driver)
+
+
+@pytest.fixture
+def login_page(driver):
+    return LoginPage(driver)
+
+
+@pytest.fixture
+def ingredient_popup(driver):
+    return IngredientPopup(driver)
+
+
+@pytest.fixture
+def order_feed_page(driver):
+    return OrderFeedPage(driver)
+
+
+@pytest.fixture
+def auth_user():
+    user = create_user()
+    yield user
+    delete_user(user["accessToken"])
+
+
+@pytest.fixture
+def logged_in_driver(driver, auth_user):
+    main_page = MainPage(driver)
+    main_page.click_login_button()
+    login_page = LoginPage(driver)
+    login_page.login(auth_user["email"], auth_user["password"])
+    WebDriverWait(driver, 10).until(EC.presence_of_element_located(MainPageLocators.CHECKOUT_BUTTON))
+    return driver
